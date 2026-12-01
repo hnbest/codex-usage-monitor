@@ -12,6 +12,13 @@ namespace CodexUsageMonitor
     public class MainForm : Form
     {
         private const int WindowWidth = 364;
+        private static readonly string[] ClockNames = { "北京时间", "日本时间", "美国太平洋时间" };
+        private static readonly TimeZoneInfo[] ClockZones =
+        {
+            TimeZoneInfo.FindSystemTimeZoneById("China Standard Time"),
+            TimeZoneInfo.FindSystemTimeZoneById("Tokyo Standard Time"),
+            TimeZoneInfo.FindSystemTimeZoneById("Pacific Standard Time")
+        };
 
         private readonly object _lock = new object();
         private readonly Dictionary<string, FetchResult> _results = new Dictionary<string, FetchResult>(StringComparer.OrdinalIgnoreCase);
@@ -27,6 +34,7 @@ namespace CodexUsageMonitor
         private bool _footIsRestart;
         private DateTime _restartPromptUntil = DateTime.MinValue;
         private System.Windows.Forms.Timer _restartTimer;
+        private System.Windows.Forms.Timer _clockTimer;
         private System.Windows.Forms.Timer _waveTimer;
         private Point? _dragStart;
         private Icon _currentTrayIcon;
@@ -49,6 +57,8 @@ namespace CodexUsageMonitor
         private Label _lblFoot;
         private Label _lblHint;
         private Label _lblCreditWarn;
+        private Panel _clockRow;
+        private readonly Label[] _clockValues = new Label[ClockNames.Length];
         private Button _btnCardCredits;
         private Label _lblCardPlan;
         private PictureBox _gearBtn;
@@ -169,6 +179,10 @@ namespace CodexUsageMonitor
             InitTray();
             _restartTimer = new System.Windows.Forms.Timer { Interval = 1000 };
             _restartTimer.Tick += delegate { OnRestartTimerTick(); };
+            _clockTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+            _clockTimer.Tick += delegate { if (Visible) UpdateClocks(DateTime.UtcNow); };
+            VisibleChanged += delegate { if (Visible) UpdateClocks(DateTime.UtcNow); };
+            _clockTimer.Start();
             _waveTimer = new System.Windows.Forms.Timer { Interval = 60 };
             _waveTimer.Tick += delegate
             {
@@ -919,7 +933,45 @@ namespace CodexUsageMonitor
             };
             _inner.Controls.Add(_lblCreditWarn);
 
+            int clockWidth = (WindowWidth - 30) / ClockNames.Length;
+            _clockRow = new Panel
+            {
+                BackColor = Theme.Bg,
+                Size = UiSize(WindowWidth - 30, 34),
+                Left = UiPx(14)
+            };
+            for (int i = 0; i < ClockNames.Length; i++)
+            {
+                _clockRow.Controls.Add(new Label
+                {
+                    Text = ClockNames[i],
+                    ForeColor = Theme.Sub,
+                    Font = Fonts.Tiny,
+                    Location = UiPoint(i * clockWidth, 0),
+                    Size = UiSize(clockWidth, 16),
+                    TextAlign = ContentAlignment.MiddleCenter
+                });
+                _clockValues[i] = new Label
+                {
+                    AccessibleName = ClockNames[i],
+                    ForeColor = Theme.Text,
+                    Font = Fonts.Name,
+                    Location = UiPoint(i * clockWidth, 16),
+                    Size = new Size(UiPx(clockWidth), _clockRow.Height - UiPx(16)),
+                    TextAlign = ContentAlignment.MiddleCenter
+                };
+                _clockRow.Controls.Add(_clockValues[i]);
+            }
+            _inner.Controls.Add(_clockRow);
+            UpdateClocks(DateTime.UtcNow);
+
             BindInteractions(this);
+        }
+
+        private void UpdateClocks(DateTime utcNow)
+        {
+            for (int i = 0; i < _clockValues.Length; i++)
+                _clockValues[i].Text = TimeZoneInfo.ConvertTimeFromUtc(utcNow, ClockZones[i]).ToString("HH:mm:ss");
         }
 
         private void SetBadges(string planText, int? credits)
@@ -1301,7 +1353,8 @@ namespace CodexUsageMonitor
                 _lblCreditWarn.Top = foot.Bottom;
                 bottom = _lblCreditWarn.Bottom + UiPx(3);
             }
-            int totalInnerH = bottom + UiPx(4);
+            _clockRow.Top = bottom;
+            int totalInnerH = _clockRow.Bottom + UiPx(4);
             _inner.Height = totalInnerH;
             Height = totalInnerH + UiPx(2);
             ClampToScreen();
@@ -1984,6 +2037,7 @@ namespace CodexUsageMonitor
                 if (_showEvent != null) { _showEvent.Set(); _showEvent.Dispose(); _showEvent = null; }
                 if (_waveTimer != null) { _waveTimer.Stop(); _waveTimer.Dispose(); }
                 if (_restartTimer != null) { _restartTimer.Stop(); _restartTimer.Dispose(); }
+                if (_clockTimer != null) { _clockTimer.Stop(); _clockTimer.Dispose(); }
                 if (_trayBalloonTimer != null) _trayBalloonTimer.Dispose();
                 if (_taskbarWidget != null && !_taskbarWidget.IsDisposed) _taskbarWidget.Dispose();
                 if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }

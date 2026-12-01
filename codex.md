@@ -458,3 +458,19 @@
 - 修改文件：.gitignore、csharp/AntigravityApi.cs、csharp/Models.cs、csharp/MainForm.cs、csharp/TaskbarWidgetForm.cs、csharp/version.json、csharp/dist/CodexUsageMonitor-0.0.23.exe、codex.md。实际轮询生成本机 %LOCALAPPDATA%\CodexUsageMonitor\agy_local_quota.json。
 - 实现方法：原子保存可用的本机额度分组、套餐及采集时间。离线轮询加载历史文件，在详情、总览和任务栏标记快照，不触发低额通知。
 - 验证结果：C# 构建通过。真实轮询保存 3 个组、5 项额度，独立进程回读额度、时间及中文标签通过；缺失及损坏快照测试通过。未退出运行中的 Antigravity 进行桌面状态切换实测。
+
+## 2026-12-01 21:57:59
+- 用户需求：在截图所示监控窗口的最下方显示北京时间、日本时间和美国太平洋时间。
+- 执行结果：在 Windows C# 版主窗口底部增加三列时钟，已编译并切换到 0.0.25。
+- 修改原因：便于在原监控窗口同时查看三个时区的当前时间。
+- 修改文件：csharp/MainForm.cs、csharp/version.json、csharp/dist/CodexUsageMonitor-0.0.25.exe（本地构建产物）、codex.md。新版启动时自动刷新本机 AGY 额度快照及运行日志。
+- 实现方法：沿用主窗口字体和高度计算，将时钟放在状态栏和可选提醒下方。以 UTC 为基准通过 Windows 时区规则换算，24 小时制显示到秒，可见时每秒更新。
+- 验证结果：C# 编译与差异检查通过。验证了三档字号布局、冬夏时差及切换边界，并从运行中窗口连续读出三组时间，确认秒数持续更新。
+
+## 2026-12-01 21:59:59
+- 用户需求：提交上一轮时区时钟改动并推送。
+- 执行结果：纳入 Windows C# 版时钟改动、版本信息和项目记录，目标为 GitHub origin/main。
+- 修改原因：将已验证的时区时钟功能保存到版本库并同步远端。
+- 修改文件：本轮仅追加 codex.md，提交另包含上一轮的 csharp/MainForm.cs 和 csharp/version.json。
+- 实现方法：显式暂存三个项目文件，提交后推送到 origin/main。本地 EXE 继续遵循仓库忽略规则。
+- 验证结果：提交前确认改动范围、暂存区差异和远端配置。
